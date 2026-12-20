@@ -1,0 +1,9 @@
+name: hmm_raw_macro_vol_d
+model: hmm
+features: [spx_tr_excess_ret, raw_dgs10_change, raw_term_spread_change, raw_ust10_ret]
+frequency: daily
+training_end: "2000-09"
+refit: annual
+window: expanding
+k: 2
+stressed_state: higher_variance

@@ -1,0 +1,9 @@
+name: jump_bond_d
+model: jump
+features: [bond_dd_10, yield_trend_21]
+frequency: daily
+training_end: "2000-09"
+refit: annual
+window: expanding
+k: 2
+label_asset: bond

@@ -1,0 +1,8 @@
+name: hmm_raw_returns_d
+model: hmm
+features: [spx_tr_excess_ret]
+frequency: daily
+training_end: "2000-09"
+refit: annual
+window: expanding
+k: 2

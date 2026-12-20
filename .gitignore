@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.venv/
+venv/
+
+# Licensed or provided data, not redistributed
+data/raw/bloomberg/
+data/raw/sampension/
+data/processed/
+results/

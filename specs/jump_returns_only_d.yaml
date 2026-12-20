@@ -1,0 +1,8 @@
+name: jump_returns_only_d
+model: jump
+features: [eq_dd_10, eq_sortino_20, eq_sortino_60]
+frequency: daily
+training_end: "2000-09"
+refit: annual
+window: expanding
+k: 2

@@ -1,0 +1,7 @@
+# Binary files
+*.pdf binary
+*.png binary
+*.xlsx binary
+
+# Results CSVs
+results/**/*.csv -text
