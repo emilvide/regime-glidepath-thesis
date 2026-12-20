@@ -64,7 +64,7 @@ The code also contains a two-asset portfolio (A2 to D2) and some analyses from e
 | Test on alternative histories | `src/diagnostics/significance_alternative_histories.py` |
 | Choice of regime model | `src/robustness_model_choice.py` |
 | Estimation choices, simulation and portfolio assumptions | `src/diagnostics/robustness_runs.py`, `src/diagnostics/robustness_tests.py`, `src/diagnostics/portfolio_assumptions.py` |
-| **All figures** | `src/thesis_exhibits.py` |
+| **All figures** | `src/thesis_exhibits.py`, `src/figures_chapter_6.py` (Figs 6.2, 6.4 and 6.5) |
 
 ## Data
 
@@ -89,7 +89,7 @@ python -m src.regime --variant jump_lambda20              # one jump model's lab
 python -m src.ensembles --variant consensus_5             # Consensus from its members' labels
 python -m src.simulate_strategies --variant consensus_5   # the strategies on the 5,000 paths
 python -m src.results_tables --variant consensus_5        # summary tables
-python -m src.thesis_exhibits                             # the figures
+python -m src.thesis_exhibits thesis                      # the ten figures of the thesis
 ```
 
 The other modules in the table write their results to `results/` in the same way. Some tests read stored results and fail until the analysis has been run.

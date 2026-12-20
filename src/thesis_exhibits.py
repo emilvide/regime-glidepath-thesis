@@ -482,17 +482,17 @@ def fig_6_1_mechanism(trial: str | None = None) -> Path:
         ax.axvspan(edges[a], edges[b], color=style.STRESS_SHADE, lw=0, zorder=1,
                    label="Consensus stressed" if k == 0 else None)
     ax.fill_between(edges, step(bench - 100 * delta), step(bench + 100 * delta), step="post", color=style.FILL["A"],
-                    alpha=0.5, lw=0, zorder=2, label=f"Band, A ±{100 * delta:g}pp")
+                    alpha=0.5, lw=0, zorder=2, label=f"±{100 * delta:g}pp band")
     ax.step(edges, step(bench), where="post", color=style.LINE["A"], ls=style.LINES["A"][0], lw=1.2, zorder=3,
-            label="A: the glide path")
-    ax.step(edges, step(equity), where="post", color=style.LINE["C"], lw=1.2, zorder=4, label="C: Consensus")
+            label="Benchmark")
+    ax.step(edges, step(equity), where="post", color=style.LINE["C"], lw=1.2, zorder=4, label="Consensus")
     ax.set_xlim(*MECHANISM_AGES)
     ax.set_xticks([a for a in (25, 30, 35, 40, 45, 50, 55, 60, 67) if a >= MECHANISM_AGES[0]])
     ax.set_ylim(0, 70)
     ax.grid(axis="y")
     ax.set_axisbelow(True)
     ax.set_xlabel("Age")
-    ax.set_ylabel("Tradable equity weight, %")
+    ax.set_ylabel("Tradable equity share, %")
     ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False, ncols=4, fontsize=SMALL)
     long = sum(b - a >= 2 for a, b in zip(spells[::2], spells[1::2]))
     print(f"mechanism: path {t['path_id'].iloc[0]}, {stressed.mean():.0%} of months stressed, "
@@ -1539,7 +1539,7 @@ def sampension_grouping() -> pd.DataFrame:
     return table
 
 
-def fig_1_1_glide_path_sampension(ages=range(20, 101, 5), trial: str | None = None) -> Path:
+def fig_3_1_glide_path_sampension(ages=range(20, 101, 5), trial: str | None = None) -> Path:
     ages = list(ages)
     table = sampension_grouping()
     stored = table.loc[25:66]
@@ -1562,18 +1562,113 @@ def fig_1_1_glide_path_sampension(ages=range(20, 101, 5), trial: str | None = No
     ax.set_xlabel("Age")
     ax.set_ylabel("Share of the portfolio, %")
     ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False, ncols=len(SAMPENSION_GROUPS), fontsize=SMALL)
-    return save(fig, "fig_1_1_glide_path_sampension", weights.reset_index(), trial)
+    return save(fig, "fig_3_1_glide_path_sampension", weights.reset_index(), trial)
 
 
 def chapter_1() -> None:
-    fig_1_1_glide_path_sampension()
+    fig_3_1_glide_path_sampension()
 
 
 def main(chapters: list[str]) -> None:
     style_thesis()
     for chapter in chapters or ["1", "3", "4", "5", "6"]:
-        {"1": chapter_1, "3": chapter_3, "4": chapter_4, "5": chapter_5, "6": chapter_6, "inputs": inputs,
+        {"1": chapter_1, "3": chapter_3, "4": chapter_4, "5": chapter_5, "6": chapter_6, "thesis": thesis, "inputs": inputs,
          "trial": trials}[chapter]()
+
+
+PS_COLOUR = "#3a3a3a"
+PS_PHASE_NAMES = ("Dot-com", "Financial crisis", "Euro debt", "2022 rates")
+
+
+def fig_5_1_consensus_labels(trial: str | None = None) -> Path:
+    """Fig 5.1: the S&P 500 total return index with the months Consensus labels stressed and the bear phases dated
+    with the Pagan-Sossounov rules; lower panel: the number of Consensus' five jump models stressed each day."""
+    from src.diagnostics import regime_accuracy as rq
+    name = model_variants.MAIN_MODEL
+    split = results_slides.analysis_split()
+    index = results_slides.spx().loc[split:]
+    window = slice(index.index[0], index.index[-1] + pd.offsets.MonthEnd(0))
+    count = results_slides.daily_count(name).loc[window]
+    monthly = results_slides.labels_of(name).loc[window]
+    n = len(model_variants.counted(name))
+    fig, axes = plt.subplots(2, 1, figsize=(WIDTH, TWO_PANEL), sharex=True, gridspec_kw={"height_ratios": [2.3, 1]})
+    for s, e in regime_figure.stressed_spans(monthly, "monthly"):
+        axes[0].axvspan(s, e, color=style.STRESS_SHADE, lw=0, zorder=0)
+    axes[0].semilogy(index.index, index.to_numpy(), color=regime_figure.INDEX_COLOUR, lw=0.9)
+    axes[0].set_ylabel("S&P 500 total return\n(log scale)")
+    phases = [p for p in rq.chronology()[0] if pd.Timestamp(p[2]) >= index.index[0] - pd.offsets.MonthBegin(1)]
+    assert len(phases) == len(PS_PHASE_NAMES), phases
+    for label, (_, start, end) in zip(PS_PHASE_NAMES, phases):
+        s, e = max(pd.Timestamp(start), index.index[0]), pd.Period(end, "M").end_time
+        axes[0].annotate("", xy=(s, 1.02), xytext=(e, 1.02), xycoords=("data", "axes fraction"),
+                         arrowprops=dict(arrowstyle="-", color=PS_COLOUR, lw=3, shrinkA=0, shrinkB=0))
+        axes[0].text(s + (e - s) / 2, 1.05, label, transform=axes[0].get_xaxis_transform(), ha="center",
+                     va="bottom", fontsize=SMALL, color=PS_COLOUR)
+    axes[1].fill_between(count.index, 0, count.to_numpy(), step="post", color=style.STRESS_LAYER, alpha=0.6, lw=0)
+    axes[1].step(count.index, count.to_numpy(), where="post", color=style.STRESS_LINE, lw=0.4)
+    axes[1].set_ylim(0, n + 0.3)
+    axes[1].set_yticks(range(n + 1))
+    axes[1].set_ylabel("Models\nstressed")
+    axes[1].set_xlim(index.index[0], index.index[-1])
+    handles = [Line2D([], [], color=regime_figure.INDEX_COLOUR, lw=0.9, label="S&P 500 total return index"),
+               Line2D([], [], color=PS_COLOUR, lw=3, label="Bear phase, Pagan\u2013Sossounov rules"),
+               Patch(color=style.STRESS_SHADE, lw=0, label=f"Months labelled stressed (all {n} models stressed)"),
+               Patch(color=style.STRESS_LAYER, alpha=0.6, lw=0, label="Models stressed that day (lower panel)")]
+    fig.legend(handles=handles, loc="outside lower center", ncols=2, frameon=False)
+    out = pd.DataFrame({"models_stressed": count}).join(monthly.rename("month_label").resample("D").ffill(), how="left")
+    return save(fig, "fig_5_1_consensus_labels", out.reset_index(), trial)
+
+
+HISTORICAL_AGE41 = ROOT / "results" / "diagnostics" / "significance" / "tables" / "returns.csv"
+
+
+def fig_6_3_historical_path(trial: str | None = None) -> Path:
+    """Fig 6.3: the historical path of a saver aged 41 in October 2000, DKK 1 and no contributions, +-5pp band, after
+    PAL tax and net of 10bp (src/diagnostics/significance_historical_path.py). Upper panel: cumulative return of the
+    benchmark and Consensus; lower panel: Consensus' value against the benchmark's; shaded: months tilted down."""
+    r = pd.read_csv(HISTORICAL_AGE41, comment="#").set_index("month")
+    dates = pd.to_datetime(r.index) + pd.offsets.MonthEnd(0)
+    start = dates[0] - pd.offsets.MonthEnd(1)
+    x = np.concatenate([[start], dates])
+    value = {s: np.concatenate([[1.0], (1 + r[s]).cumprod().to_numpy()]) for s in ("A", "C")}
+    relative = 100 * (value["C"] / value["A"] - 1)
+    labels = results_slides.labels_of(model_variants.MAIN_MODEL)
+    labels.index = labels.index.to_period("M")
+    down = (labels.shift(1).reindex(pd.PeriodIndex(r.index, freq="M")).to_numpy() == 1).astype(int)
+    fig, axes = plt.subplots(2, 1, figsize=(WIDTH, TWO_PANEL), sharex=True, gridspec_kw={"height_ratios": [2.3, 1]})
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], down, [0]))))
+    for ax in axes:
+        for a, b in zip(edges[::2], edges[1::2]):
+            ax.axvspan(x[a], x[b], color=style.STRESS_SHADE, lw=0, zorder=0)
+        ax.grid(False)
+    for s, name_ in (("A", "Benchmark"), ("C", "Consensus")):
+        axes[0].plot(x, 100 * (value[s] - 1), color=style.LINE[s], ls=style.LINES[s][0], lw=1.2, zorder=3, label=name_)
+    axes[0].set_ylabel("Cumulative return, %")
+    axes[1].plot(x, relative, color=style.LINE["C"], lw=1.2, zorder=3)
+    axes[1].axhline(0, color="black", lw=0.8, zorder=2)
+    axes[1].set_ylabel("Consensus against\nthe benchmark, %")
+    axes[1].set_xlim(x[0], x[-1])
+    handles = [Patch(color=style.STRESS_SHADE, lw=0, label="Consensus tilted down"),
+               *axes[0].get_legend_handles_labels()[0]]
+    fig.legend(handles=handles, loc="outside upper center", ncols=3, frameon=False)
+    out = pd.DataFrame({"month": np.concatenate([["2000-09"], r.index]), "benchmark": value["A"],
+                        "consensus": value["C"], "consensus_against_benchmark_pct": relative,
+                        "consensus_tilted_down": np.concatenate([[0], down])})
+    return save(fig, "fig_6_3_historical_path", out, trial)
+
+
+def thesis() -> None:
+    """The ten figures of the thesis, under the names the LaTeX files use."""
+    from src import figures_chapter_6
+    fig_3_1_glide_path_sampension()
+    fig_4_1_glide_path()
+    fig_4_3_contributions()
+    fig_5_1_consensus_labels()
+    fig_6_1_mechanism()
+    figures_chapter_6.fig_6_2_wealth_difference()
+    fig_6_3_historical_path()
+    figures_chapter_6.fig_6_4_timing()
+    figures_chapter_6.fig_6_5_band()
 
 
 if __name__ == "__main__":
